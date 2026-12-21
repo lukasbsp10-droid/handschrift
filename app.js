@@ -37,17 +37,16 @@ function zeichnen() {
   const hat = Object.keys(eigen).length; $('mix').disabled = !hat; $('mixv').textContent = hat ? Math.round($('mix').value * 100) + ' %' : 'noch keine';
   document.querySelectorAll('.pen').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === $('farbe').value));
 }
-const stand = () => ({ text: $('text').value, titel: $('titel').value, thema: $('thema').value, seed, r: Object.fromEntries(REGLER.map(k => [k, $(k).value])) });
+const stand = () => ({ text: $('text').value, titel: $('titel').value, seed, r: Object.fromEntries(REGLER.map(k => [k, $(k).value])) });
 function neu() { clearTimeout(timer); timer = setTimeout(() => { zeichnen(); ls.set('hs-stand', stand()); }, 120); }
 function laden(d) {
   if (!d) return;
   if (typeof d.text === 'string') $('text').value = d.text;
   if (d.titel) $('titel').value = d.titel;
-  if (d.thema) $('thema').value = d.thema;
   if (d.seed) seed = d.seed;
-  for (const k in d.r || {}) if (REGLER.includes(k)) $(k).value = d.r[k];
+  for (const k in d.r || {}) if (REGLER.includes(k)) { $(k).value = d.r[k]; if (!$(k).value) $(k).value = STD[k]; }
 }
-['text', 'titel', 'thema', ...REGLER].forEach(i => $(i).addEventListener('input', neu));
+['text', 'titel', ...REGLER].forEach(i => $(i).addEventListener('input', neu));
 $('stifte').addEventListener('click', e => { const b = e.target.closest('.pen'); if (b) { $('farbe').value = b.dataset.c; neu(); } });
 $('wuerfel').onclick = () => { seed = 1 + Math.floor(Math.random() * 1e6); neu(); };
 $('reset').onclick = () => { for (const k in STD) $(k).value = STD[k]; seed = 4; neu(); };
@@ -90,51 +89,21 @@ $('dl-png').onclick = e => {
   }, 'PNG geladen.');
 };
 
-// ---- Text in meinem Schreibstil ----
-// Die Seite ruft selbst keine KI auf: Sie baut den Auftrag, Kopieren und Einfügen macht der Nutzer.
+// ---- Text aus dem Artefakt übernehmen (steht im Link hinter #t=) ----
 let vorher = null;
-const kiSag = t => { $('ki-msg').textContent = t; };
-$('probe').value = ls.get('hs-probe') || '';
-$('probe').addEventListener('input', () => ls.set('hs-probe', $('probe').value));
-function auftrag() {
-  const art = $('form').value, probe = $('probe').value.trim();
-  return `Schreib auf Deutsch einen Text in meinem persönlichen Schreibstil.
-
-Mein Stil:
-- einfache, direkte Schulsprache, keine Fachwörter ohne Grund
-- eher lange Sätze, mit Kommas verbunden
-- typische Wendungen, sparsam und nur wo sie passen: „In der Kurzgeschichte … geschrieben von … im Jahre … geht es darum, dass …“, „Man kann daran erkennen, dass …“, „Ich denke …“, „was zeigt, dass …“
-- Zitate in „…“ mit Beleg wie (V. 3) oder (Z. 12)
-${probe ? `
-Eine Textprobe von mir. Übernimm Wortwahl, Satzbau und Ton, aber nicht den Inhalt:
-"""
-${probe}
-"""
-` : ''}
-Zitiere nur wörtlich aus dem Material unten und nenne Zeilen nur, wenn sie dort erkennbar sind. Erfinde keine Zitate, Autoren, Jahreszahlen oder Zeilenangaben. Fehlt etwas, lass es weg.
-
-Format: reiner Text ohne Markdown. Erste Zeile: #Überschrift. Abschnitte beginnen mit %Abschnittstitel. ${art === 'notizen' ? 'Darunter ein Punkt pro Zeile, beginnend mit "- ", nach dem Schema: Begriff + Zitat (Zeile) → Wirkung.' : 'Darunter zusammenhängende Absätze, jeder Absatz in einer Zeile.'} Brüche als 1/4, als Pfeil nur →, keine Emojis. Höchstens eine Seite. Gib nur den Text aus, in einem Codeblock, damit ich ihn leicht kopieren kann.
-
-${art === 'um' ? 'Schreib diesen Text in meinen Stil um, der Inhalt bleibt gleich' : 'Material'}:
-"""
-${$('thema').value.trim()}
-"""`;
+async function ausLink() {
+  if (!location.hash.startsWith('#t=')) return;
+  const t = location.hash.slice(3); history.replaceState(null, '', location.pathname);
+  $('ki-msg').hidden = false;
+  try {
+    const d = await Link.lesen(t), alt = $('text').value;
+    for (const c in d.eigen || {}) if ([...c].length === 1 && gueltig(d.eigen[c])) { const da = new Set((eigen[c] || []).map(x => x.id)), dazu = d.eigen[c].filter(x => !da.has(x.id)); if (dazu.length) { eigen[c] = [...(eigen[c] || []), ...dazu]; merken(c); } }
+    laden({ text: String(d.text ?? ''), titel: String(d.titel ?? ''), seed: Number(d.seed) || 4, r: d.r });
+    if (alt !== $('text').value && alt !== BEISPIEL) { vorher = alt; $('ki-zur').hidden = false; }
+    $('ki-msg').textContent = 'Dein Text ist da. Tippe jetzt auf „Goodnotes-Datei laden“.'; neu();
+  } catch { $('ki-msg').textContent = 'Der Link ist unvollständig. Öffne ihn noch mal aus dem Artefakt.'; }
 }
-$('ki-los').onclick = async () => {
-  if (!$('thema').value.trim()) return kiSag('Gib zuerst ein Thema, Stichpunkte oder einen Text ein.');
-  const t = auftrag();
-  try { await navigator.clipboard.writeText(t); $('ki-hand').hidden = true; kiSag('Kopiert. Öffne jetzt Claude, füg den Auftrag ein und kopiere danach die Antwort.'); }
-  catch { $('ki-hand').value = t; $('ki-hand').hidden = false; $('ki-hand').select(); kiSag('Automatisch kopieren geht hier nicht. Kopiere den Auftrag aus dem Feld.'); }
-};
-const saubern = t => t.replace(/\r/g, '').replace(/^\s*```.*$/gm, '').replace(/\*\*/g, '').trim();
-$('ki-ein').onclick = async () => {
-  let t; try { t = await navigator.clipboard.readText(); } catch { return kiSag('Automatisch einfügen geht hier nicht. Füg die Antwort oben ins Textfeld ein.'); }
-  t = saubern(t); if (!t) return kiSag('Es ist noch nichts kopiert.');
-  if (t.startsWith('Schreib auf Deutsch einen Text in meinem persönlichen Schreibstil.')) return kiSag('Das ist noch der Auftrag. Kopiere zuerst die Antwort von Claude.');
-  if (vorher === null) vorher = $('text').value;
-  $('text').value = t; $('ki-zur').hidden = false; neu(); kiSag('Eingefügt. Lies den Text noch mal durch und prüf Zitate und Fakten.');
-};
-$('ki-zur').onclick = () => { $('text').value = vorher; vorher = null; $('ki-zur').hidden = true; neu(); };
+$('ki-zur').onclick = () => { $('text').value = vorher; $('ki-zur').hidden = true; neu(); };
 
 // ---- Eigene Buchstaben ----
 const ZEICHEN = [...'abcdefghijklmnopqrstuvwxyzäöüßABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789.,:;!?()„“-→+=/%€&√π'];
@@ -241,11 +210,11 @@ function ansicht() {
   document.querySelectorAll('.tabs a').forEach(a => { if ((a.hash === '#buchstaben') === b) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (b) buchstaben(); else neu();
 }
-addEventListener('hashchange', ansicht);
+addEventListener('hashchange', async () => { await ausLink(); ansicht(); });
 $('text').value = BEISPIEL; laden(ls.get('hs-stand')); lage('Eigene Buchstaben bleiben in diesem Browser.');
 const hot = self.claude?.hot; hot?.snapshot?.(stand);
 if (hot?.ready) hot.ready(d => { laden(d); neu(); }); else laden(hot?.data);
-fetch('buchstaben.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(d => { bank = d; ansicht(); zeichnen(); }).catch(() => { $('info').textContent = 'Deine Buchstaben konnten nicht geladen werden. Lade die Seite neu.'; });
+fetch('buchstaben.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(async d => { bank = d; await ausLink(); ansicht(); zeichnen(); }).catch(() => { $('info').textContent = 'Deine Buchstaben konnten nicht geladen werden. Lade die Seite neu.'; });
 if (self.claude?.use) {
   claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
   verbinden();

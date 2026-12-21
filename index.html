@@ -47,6 +47,9 @@ details{border-top:1.5px solid var(--line);padding-top:14px}summary{font-weight:
   <nav class="tabs"><a href="#schreiben">Schreiben</a><a href="#buchstaben">Buchstaben ergänzen</a></nav>
 
   <div id="v-schreiben" class="panel" style="padding:0">
+    <a class="knopf" id="ki-auf" target="_blank" rel="noopener noreferrer" href="https://claude.ai/artifact/VsUABkTmFAJEForYeC7RZh">Text in meinem Schreibstil schreiben lassen</a>
+    <p id="ki-msg" class="mut" role="status" hidden></p>
+    <button id="ki-zur" hidden>Alten Text zurückholen</button>
     <label>Titel der Datei<input type="text" id="titel" value="Meine Notiz" maxlength="80"></label>
     <label>Text<textarea id="text" spellcheck="true" lang="de"></textarea>
     <span class="mut"># Überschrift · % Abschnitt · a) unterstrichen · - Punkt · x^{2} hochgestellt</span></label>
@@ -55,18 +58,6 @@ details{border-top:1.5px solid var(--line);padding-top:14px}summary{font-weight:
     <button id="teilen" hidden>Direkt in Goodnotes öffnen</button>
     <div class="row"><button id="dl-pdf">PDF</button><button id="dl-png">PNG transparent</button></div>
     <p id="msg" class="mut" role="status">Nach dem Laden die Datei in „Dateien“ unter „Downloads“ antippen und mit Goodnotes öffnen.</p>
-
-    <details id="ki" open><summary>Text in meinem Schreibstil</summary><div>
-      <label>Thema, Stichpunkte oder Textstelle<textarea id="thema" style="min-height:110px"></textarea></label>
-      <label>Was soll daraus werden?<select id="form"><option value="notizen">Stichpunkte: Begriff + Zitat → Wirkung</option><option value="text">Zusammenhängender Text</option><option value="um">Diesen Text in meinen Stil umschreiben</option></select></label>
-      <label>Textprobe von dir (freiwillig)<textarea id="probe" style="min-height:80px"></textarea><span class="mut">Ein Text, den du selbst geschrieben hast. Damit trifft Claude deinen Stil besser. Bleibt auf diesem Gerät gespeichert.</span></label>
-      <button id="ki-los">1. Auftrag kopieren</button>
-      <a class="knopf" id="ki-auf" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">2. Claude öffnen und einfügen</a>
-      <button id="ki-ein">3. Antwort hier einfügen</button>
-      <button id="ki-zur" hidden>Alten Text zurückholen</button>
-      <textarea id="ki-hand" readonly hidden aria-label="Auftrag zum Kopieren"></textarea>
-      <p id="ki-msg" class="mut" role="status">Kopiere in Claude die Antwort und komm dann hierher zurück.</p>
-    </div></details>
 
     <details open><summary>Aussehen</summary><div>
       <div class="row" id="stifte"><button class="pen" data-c="#1e1e24" aria-label="Schwarzer Fineliner"><i style="background:#1e1e24"></i></button><button class="pen" data-c="#1e2878" aria-label="Blauer Kuli"><i style="background:#1e2878"></i></button><input type="color" id="farbe" value="#1e1e24" aria-label="Eigene Stiftfarbe"></div>
@@ -101,5 +92,5 @@ details{border-top:1.5px solid var(--line);padding-top:14px}summary{font-weight:
   </div>
 </section>
 </main>
-<script src="web.js?v=2"></script><script src="schrift.js?v=2"></script><script src="goodnotes.js?v=2"></script><script src="app.js?v=2"></script>
+<script src="web.js?v=3"></script><script src="schrift.js?v=3"></script><script src="goodnotes.js?v=3"></script><script src="link.js?v=3"></script><script src="app.js?v=3"></script>
 </body></html>
