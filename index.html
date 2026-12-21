@@ -20,6 +20,7 @@ button:hover{border-color:var(--act)}button:disabled{opacity:.5;cursor:default}
 textarea,input[type=text],select{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;min-height:44px}
 textarea{resize:vertical;min-height:270px;line-height:1.45;font-weight:400}
 label{display:grid;gap:4px;font-weight:600;font-size:15px}label select,label input{font-weight:400;font-size:16px}
+.knopf{display:grid;place-items:center;min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:10px;font-weight:600;color:inherit;text-decoration:none}.knopf:hover{border-color:var(--act)}
 .tabs,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tabs a{padding:9px 14px;min-height:44px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600}.tabs a[aria-current=page]{background:var(--soft);color:var(--act)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -55,11 +56,16 @@ details{border-top:1.5px solid var(--line);padding-top:14px}summary{font-weight:
     <div class="row"><button id="dl-pdf">PDF</button><button id="dl-png">PNG transparent</button></div>
     <p id="msg" class="mut" role="status">Nach dem Laden die Datei in „Dateien“ unter „Downloads“ antippen und mit Goodnotes öffnen.</p>
 
-    <details id="ki" hidden><summary>Text in meinem Stil schreiben lassen</summary><div>
+    <details id="ki" open><summary>Text in meinem Schreibstil</summary><div>
       <label>Thema, Stichpunkte oder Textstelle<textarea id="thema" style="min-height:110px"></textarea></label>
-      <label>Form<select id="form"><option value="notizen">Stichpunkte: Begriff + Zitat → Wirkung</option><option value="text">Zusammenhängender Text</option></select></label>
-      <div class="row"><button id="ki-los">Text schreiben</button><button id="ki-zur" hidden>Alten Text zurückholen</button></div>
-      <p id="ki-msg" class="mut" role="status">Der Text landet oben im Feld und du kannst ihn noch ändern.</p>
+      <label>Was soll daraus werden?<select id="form"><option value="notizen">Stichpunkte: Begriff + Zitat → Wirkung</option><option value="text">Zusammenhängender Text</option><option value="um">Diesen Text in meinen Stil umschreiben</option></select></label>
+      <label>Textprobe von dir (freiwillig)<textarea id="probe" style="min-height:80px"></textarea><span class="mut">Ein Text, den du selbst geschrieben hast. Damit trifft Claude deinen Stil besser. Bleibt auf diesem Gerät gespeichert.</span></label>
+      <button id="ki-los">1. Auftrag kopieren</button>
+      <a class="knopf" id="ki-auf" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">2. Claude öffnen und einfügen</a>
+      <button id="ki-ein">3. Antwort hier einfügen</button>
+      <button id="ki-zur" hidden>Alten Text zurückholen</button>
+      <textarea id="ki-hand" readonly hidden aria-label="Auftrag zum Kopieren"></textarea>
+      <p id="ki-msg" class="mut" role="status">Kopiere in Claude die Antwort und komm dann hierher zurück.</p>
     </div></details>
 
     <details open><summary>Aussehen</summary><div>
@@ -95,5 +101,5 @@ details{border-top:1.5px solid var(--line);padding-top:14px}summary{font-weight:
   </div>
 </section>
 </main>
-<script src="web.js"></script><script src="schrift.js"></script><script src="goodnotes.js"></script><script src="app.js"></script>
+<script src="web.js?v=2"></script><script src="schrift.js?v=2"></script><script src="goodnotes.js?v=2"></script><script src="app.js?v=2"></script>
 </body></html>

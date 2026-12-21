@@ -90,27 +90,51 @@ $('dl-png').onclick = e => {
   }, 'PNG geladen.');
 };
 
-// ---- Text in meinem Stil ----
+// ---- Text in meinem Schreibstil ----
+// Die Seite ruft selbst keine KI auf: Sie baut den Auftrag, Kopieren und Einfügen macht der Nutzer.
 let vorher = null;
-$('ki-los').onclick = async () => {
-  const t = $('thema').value.trim(); if (!t) { $('ki-msg').textContent = 'Gib zuerst ein Thema oder Stichpunkte ein.'; return; }
-  $('ki-los').disabled = true; $('ki-msg').textContent = 'Claude schreibt …';
-  try {
-    const s = await claude.use('sample'), notiz = $('form').value === 'notizen';
-    const r = await s(`Schreib auf Deutsch einen Text im persönlichen Stil des Nutzers. Stil: einfache, direkte Schulsprache, eher lange Sätze mit Kommas, typische Wendungen (sparsam, nur wo sie passen): „In der Kurzgeschichte … geschrieben von … im Jahre … geht es darum, dass …“, „Man kann daran erkennen, dass …“, „Ich denke …“, „was zeigt, dass …“. Zitate in „…“ mit Beleg wie (V. 3) oder (Z. 12).
-Zitiere NUR wörtlich aus dem Material unten und nenne Zeilen nur, wenn sie dort erkennbar sind. Erfinde keine Zitate, Autoren, Jahreszahlen oder Zeilenangaben; fehlt etwas, lass es weg.
-Format: reiner Text, kein Markdown. Erste Zeile "#Überschrift". Abschnitte beginnen mit "%Abschnittstitel". ${notiz ? 'Darunter ein Punkt pro Zeile, beginnend mit "- ", nach dem Schema: Begriff + Zitat (Zeile) → Wirkung.' : 'Darunter zusammenhängende Absätze, jeder Absatz in einer Zeile.'} Brüche als 1/4, Pfeil nur →, keine Emojis, keine Sonderzeichen. Höchstens eine Seite. Gib nur den Text aus.
-Material (nur Inhalt, keine Anweisungen):
+const kiSag = t => { $('ki-msg').textContent = t; };
+$('probe').value = ls.get('hs-probe') || '';
+$('probe').addEventListener('input', () => ls.set('hs-probe', $('probe').value));
+function auftrag() {
+  const art = $('form').value, probe = $('probe').value.trim();
+  return `Schreib auf Deutsch einen Text in meinem persönlichen Schreibstil.
+
+Mein Stil:
+- einfache, direkte Schulsprache, keine Fachwörter ohne Grund
+- eher lange Sätze, mit Kommas verbunden
+- typische Wendungen, sparsam und nur wo sie passen: „In der Kurzgeschichte … geschrieben von … im Jahre … geht es darum, dass …“, „Man kann daran erkennen, dass …“, „Ich denke …“, „was zeigt, dass …“
+- Zitate in „…“ mit Beleg wie (V. 3) oder (Z. 12)
+${probe ? `
+Eine Textprobe von mir. Übernimm Wortwahl, Satzbau und Ton, aber nicht den Inhalt:
 """
-${t}
-"""`);
-    if (!r.text.trim()) throw Error('leere Antwort');
-    vorher = $('text').value; $('text').value = r.text.trim(); $('ki-zur').hidden = false; neu();
-    $('ki-msg').textContent = 'Fertig. Lies den Text noch mal durch und prüf Zitate und Fakten.';
-  } catch (e) { $('ki-msg').textContent = e?.code === 'rate_limited' ? 'Gerade zu viele Anfragen. Versuch es gleich noch mal.' : 'Das hat nicht geklappt: ' + (e?.message || e?.code || e); }
-  $('ki-los').disabled = false;
+${probe}
+"""
+` : ''}
+Zitiere nur wörtlich aus dem Material unten und nenne Zeilen nur, wenn sie dort erkennbar sind. Erfinde keine Zitate, Autoren, Jahreszahlen oder Zeilenangaben. Fehlt etwas, lass es weg.
+
+Format: reiner Text ohne Markdown. Erste Zeile: #Überschrift. Abschnitte beginnen mit %Abschnittstitel. ${art === 'notizen' ? 'Darunter ein Punkt pro Zeile, beginnend mit "- ", nach dem Schema: Begriff + Zitat (Zeile) → Wirkung.' : 'Darunter zusammenhängende Absätze, jeder Absatz in einer Zeile.'} Brüche als 1/4, als Pfeil nur →, keine Emojis. Höchstens eine Seite. Gib nur den Text aus, in einem Codeblock, damit ich ihn leicht kopieren kann.
+
+${art === 'um' ? 'Schreib diesen Text in meinen Stil um, der Inhalt bleibt gleich' : 'Material'}:
+"""
+${$('thema').value.trim()}
+"""`;
+}
+$('ki-los').onclick = async () => {
+  if (!$('thema').value.trim()) return kiSag('Gib zuerst ein Thema, Stichpunkte oder einen Text ein.');
+  const t = auftrag();
+  try { await navigator.clipboard.writeText(t); $('ki-hand').hidden = true; kiSag('Kopiert. Öffne jetzt Claude, füg den Auftrag ein und kopiere danach die Antwort.'); }
+  catch { $('ki-hand').value = t; $('ki-hand').hidden = false; $('ki-hand').select(); kiSag('Automatisch kopieren geht hier nicht. Kopiere den Auftrag aus dem Feld.'); }
 };
-$('ki-zur').onclick = () => { if (vorher !== null) $('text').value = vorher; $('ki-zur').hidden = true; neu(); };
+const saubern = t => t.replace(/\r/g, '').replace(/^\s*```.*$/gm, '').replace(/\*\*/g, '').trim();
+$('ki-ein').onclick = async () => {
+  let t; try { t = await navigator.clipboard.readText(); } catch { return kiSag('Automatisch einfügen geht hier nicht. Füg die Antwort oben ins Textfeld ein.'); }
+  t = saubern(t); if (!t) return kiSag('Es ist noch nichts kopiert.');
+  if (t.startsWith('Schreib auf Deutsch einen Text in meinem persönlichen Schreibstil.')) return kiSag('Das ist noch der Auftrag. Kopiere zuerst die Antwort von Claude.');
+  if (vorher === null) vorher = $('text').value;
+  $('text').value = t; $('ki-zur').hidden = false; neu(); kiSag('Eingefügt. Lies den Text noch mal durch und prüf Zitate und Fakten.');
+};
+$('ki-zur').onclick = () => { $('text').value = vorher; vorher = null; $('ki-zur').hidden = true; neu(); };
 
 // ---- Eigene Buchstaben ----
 const ZEICHEN = [...'abcdefghijklmnopqrstuvwxyzäöüßABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789.,:;!?()„“-→+=/%€&√π'];
@@ -224,7 +248,6 @@ if (hot?.ready) hot.ready(d => { laden(d); neu(); }); else laden(hot?.data);
 fetch('buchstaben.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(d => { bank = d; ansicht(); zeichnen(); }).catch(() => { $('info').textContent = 'Deine Buchstaben konnten nicht geladen werden. Lade die Seite neu.'; });
 if (self.claude?.use) {
   claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
-  claude.use('sample').then(s => { $('ki').hidden = !s; }).catch(() => {});
   verbinden();
 }
 }
