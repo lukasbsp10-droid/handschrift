@@ -235,9 +235,10 @@ if (!WEB) {
 let linkNr = 0;
 async function verlinken() {
   const nr = ++linkNr, { text, titel, r } = stand(), o = { text, titel, seed, r };
-  const benutzt = Object.fromEntries(Object.entries(eigen).filter(([c]) => text.includes(c)));
-  let t = await Link.packen({ ...o, eigen: benutzt });
-  if (t.length > 60000) t = await Link.packen(o); // zu viele Buchstaben für einen Link
+  // Alle eigenen Buchstaben reisen mit. Wird der Link zu lang, zuerst die aus dem Text.
+  const alle = Object.entries(eigen).filter(([, v]) => gueltig(v)).sort(([a], [b]) => text.includes(b) - text.includes(a));
+  let n = alle.length, t;
+  for (;;) { t = await Link.packen({ ...o, alle: n === alle.length, b: Link.kurz(Object.fromEntries(alle.slice(0, n))) }); if (t.length <= 60000 || !n) break; n = Math.floor(n * .85); }
   if (nr === linkNr) $('web').href = Link.SEITE + '#t=' + t;
 }
 
@@ -247,7 +248,16 @@ async function ausLink() {
   const t = location.hash.slice(3); history.replaceState(null, '', location.pathname);
   try {
     const d = await Link.lesen(t), alt = $('text').value;
-    for (const c in d.eigen || {}) if ([...c].length === 1 && gueltig(d.eigen[c])) { const da = new Set((eigen[c] || []).map(x => x.id)), dazu = d.eigen[c].filter(x => !da.has(x.id)); if (dazu.length) { eigen[c] = [...(eigen[c] || []), ...dazu]; merken(c); } }
+    const neue = d.b ? Link.lang(d.b) : d.eigen || {}, vom = new Set(ls.get('hs-vom-artefakt') || []), da = new Set();
+    for (const c in neue) if ([...c].length === 1 && gueltig(neue[c])) {
+      const hab = new Set((eigen[c] || []).map(x => x.id)), dazu = neue[c].filter(x => !hab.has(x.id)); neue[c].forEach(x => { da.add(x.id); });
+      dazu.forEach(x => vom.add(x.id)); if (dazu.length) { eigen[c] = [...(eigen[c] || []), ...dazu]; merken(c); }
+    }
+    if (d.alle) for (const c in eigen) { // im Artefakt gelöscht -> hier auch; auf der Webseite geschriebene bleiben
+      const rest = eigen[c].filter(x => !vom.has(x.id) || da.has(x.id)); if (rest.length === eigen[c].length) continue;
+      if (rest.length) eigen[c] = rest; else delete eigen[c]; merken(c);
+    }
+    ls.set('hs-vom-artefakt', [...vom]);
     laden({ text: String(d.text ?? ''), titel: String(d.titel ?? ''), seed: Number(d.seed) || 4, r: d.r });
     if (alt.trim() && alt !== $('text').value && alt !== BEISPIEL) { vorher = alt; $('zurueck').hidden = false; }
     melde('Dein Text ist da. Tippe jetzt auf „Goodnotes-Datei laden“.'); neu();

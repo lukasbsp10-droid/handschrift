@@ -2,7 +2,10 @@
 // Alles steht hinter dem #, dieser Teil wird vom Browser nie an einen Server geschickt.
 {
 const durch = async (b, s) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(s)).arrayBuffer());
-window.Link = {
+// Buchstaben kurz schreiben: ganze Zehntel, jeder Punkt nur als Abstand zum vorigen
+const kurz = e => Object.fromEntries(Object.entries(e).map(([c, v]) => [c, v.map(x => [x.id, ...x.s.map(s => { let a = 0, b = 0; return s.flatMap(p => { const X = Math.round(p[0] * 10), Y = Math.round(p[1] * 10), r = [X - a, Y - b]; a = X; b = Y; return r; }); })])]));
+const lang = e => Object.fromEntries(Object.entries(e).map(([c, v]) => [c, v.map(([id, ...s]) => ({ id: String(id), s: s.map(q => { const o = []; let a = 0, b = 0; for (let i = 0; i + 1 < q.length; i += 2) o.push([(a += q[i]) / 10, (b += q[i + 1]) / 10]); return o; }) }))]));
+window.Link = { kurz, lang,
   SEITE: 'https://lukasbsp10-droid.github.io/handschrift/',
   async packen(o) {
     const b = await durch(new TextEncoder().encode(JSON.stringify(o)), new CompressionStream('deflate-raw'));
