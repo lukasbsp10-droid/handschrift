@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Meine Handschrift</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15172a);--ink:light-dark(#14162b,#f1f1f8);--mut:light-dark(#5a5d78,#a9acc8);--line:light-dark(#d9dbe8,#34385a);--field:light-dark(#2f43d8,#1d2a96);--soft:light-dark(#eef0ff,#22264a);--red:#d92f25;--act:light-dark(#2f43d8,#93a0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+h1{font-size:32px;line-height:1.05;font-weight:800;margin:0}h2{font-size:19px;margin:0 0 8px}p{margin:0}
+main{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);min-height:100vh}
+.panel{padding:24px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-content:start}
+.field{background:var(--field);padding:28px clamp(16px,4vw,56px)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-weight:600;cursor:pointer}
+button:hover{border-color:var(--act)}button:disabled{opacity:.5;cursor:default}
+.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:800;font-size:17px;min-height:52px;width:100%}.main:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}.field :focus-visible{outline-color:#fff}
+textarea,input[type=text],select{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;min-height:44px}
+textarea{resize:vertical;min-height:270px;line-height:1.45;font-weight:400}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}label select,label input{font-weight:400;font-size:16px}
+.tabs,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tabs a{padding:9px 14px;min-height:44px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600}.tabs a[aria-current=page]{background:var(--soft);color:var(--act)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mut{color:var(--mut);font-size:14px;font-weight:400}
+input[type=range]{width:100%;height:32px;accent-color:var(--act);margin:0}
+input[type=color]{width:44px;height:44px;padding:4px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.pen{width:44px;padding:0;display:grid;place-items:center}.pen i{width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 1.5px var(--line)}.pen[aria-pressed=true]{border:3px solid var(--act)}
+details{border-top:1.5px solid var(--line);padding-top:14px}summary{font-weight:600;cursor:pointer;min-height:32px}details>div{display:grid;gap:12px;padding-top:8px}
+#seiten{display:grid;gap:24px;max-width:860px;margin:auto}#seiten svg{display:block;width:100%;height:auto;box-shadow:0 10px 0 -4px rgb(0 0 0/.22);border-radius:3px}
+#msg.bad{color:light-dark(#b3231a,#ff9a92)}
+.bar{color:#fff;display:flex;justify-content:space-between;gap:12px;align-items:center;max-width:860px;margin:0 auto 14px}.bar button{background:transparent;color:#fff;border-color:rgb(255 255 255/.6)}
+#pad{display:block;width:100%;height:auto;background:#f8f7e9;border-radius:6px;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#wahl{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+#wahl button{padding:0;position:relative;font-size:18px}#wahl button[aria-pressed=true]{background:var(--act);color:var(--bg);border-color:var(--act)}
+#wahl b{position:absolute;right:3px;top:1px;font-size:13px;line-height:1.2;color:light-dark(#b3231a,#ff9a92)}#wahl [aria-pressed=true] b{color:inherit}
+.vars{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.vars figure{margin:0;background:#f8f7e9;color:#1e1e24;border-radius:6px;padding:4px;text-align:center}.vars svg{display:block;width:74px;height:82px;margin:auto}.vars button{padding:4px 8px;font-size:14px;width:100%;background:#fff;color:#1e1e24}
+.on{color:#fff}.on .mut{color:#dfe3ff}.stage{max-width:860px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+[hidden]{display:none!important}
+@media(max-width:860px){main{display:block}.panel{padding:20px 16px}textarea{min-height:200px}#wahl{display:flex;overflow-x:auto;padding:4px 4px 10px}#wahl button{flex:0 0 46px}}
+</style></head><body>
+<main>
+<section class="panel">
+  <h1>Meine Handschrift</h1>
+  <nav class="tabs"><a href="#schreiben">Schreiben</a><a href="#buchstaben">Buchstaben ergänzen</a></nav>
+
+  <div id="v-schreiben" class="panel" style="padding:0">
+    <label>Titel der Datei<input type="text" id="titel" value="Meine Notiz" maxlength="80"></label>
+    <label>Text<textarea id="text" spellcheck="true" lang="de"></textarea>
+    <span class="mut"># Überschrift · % Abschnitt · a) unterstrichen · - Punkt · x^{2} hochgestellt</span></label>
+    <p id="fehlt" class="mut" hidden></p>
+    <button class="main" id="dl-gn">Goodnotes-Datei laden</button>
+    <button id="teilen" hidden>Direkt in Goodnotes öffnen</button>
+    <div class="row"><button id="dl-pdf">PDF</button><button id="dl-png">PNG transparent</button></div>
+    <p id="msg" class="mut" role="status">Nach dem Laden die Datei in „Dateien“ unter „Downloads“ antippen und mit Goodnotes öffnen.</p>
+
+    <details id="ki" hidden><summary>Text in meinem Stil schreiben lassen</summary><div>
+      <label>Thema, Stichpunkte oder Textstelle<textarea id="thema" style="min-height:110px"></textarea></label>
+      <label>Form<select id="form"><option value="notizen">Stichpunkte: Begriff + Zitat → Wirkung</option><option value="text">Zusammenhängender Text</option></select></label>
+      <div class="row"><button id="ki-los">Text schreiben</button><button id="ki-zur" hidden>Alten Text zurückholen</button></div>
+      <p id="ki-msg" class="mut" role="status">Der Text landet oben im Feld und du kannst ihn noch ändern.</p>
+    </div></details>
+
+    <details open><summary>Aussehen</summary><div>
+      <div class="row" id="stifte"><button class="pen" data-c="#1e1e24" aria-label="Schwarzer Fineliner"><i style="background:#1e1e24"></i></button><button class="pen" data-c="#1e2878" aria-label="Blauer Kuli"><i style="background:#1e2878"></i></button><input type="color" id="farbe" value="#1e1e24" aria-label="Eigene Stiftfarbe"></div>
+      <div class="grid">
+        <label>Papier<select id="papier"><option value="liniert">Mein liniertes Blatt</option><option value="weiss">Weiß liniert</option><option value="kariert">Kariert</option><option value="leer">Blanko</option></select></label>
+        <label>Strichbreite<input type="range" id="breite" min="0.8" max="2.6" step="0.05" value="1.35"></label>
+        <label>Schriftgröße<input type="range" id="size" min="0.6" max="1.05" step="0.01" value="0.78"></label>
+        <label>Unordnung<input type="range" id="mess" min="0" max="1" step="0.05" value="0.45"></label>
+        <label>Wortabstand<input type="range" id="wort" min="0.6" max="1.6" step="0.05" value="1"></label>
+        <label><span>Eigene Buchstaben: <span id="mixv"></span></span><input type="range" id="mix" min="0" max="1" step="0.05" value="0.6"></label>
+      </div>
+      <button id="reset">Aussehen zurücksetzen</button>
+    </div></details>
+  </div>
+
+  <div id="v-buchstaben" class="panel" style="padding:0" hidden>
+    <p>Schreib Buchstaben mit dem Apple Pencil dazu. Sie werden mit deinen Buchstaben aus dem Kit gemischt.</p>
+    <div id="wahl"></div>
+    <p id="speicher" class="mut" role="status"></p>
+    <div class="row"><button id="b-aus">Buchstaben sichern</button><button id="b-ein">Sicherung laden</button><input type="file" id="b-datei" accept=".json,application/json" hidden></div>
+  </div>
+</section>
+
+<section class="field">
+  <div id="f-schreiben"><div class="bar"><span id="info">Lädt …</span><button id="wuerfel">Neu würfeln</button></div><div id="seiten"></div></div>
+  <div id="f-buchstaben" class="stage" hidden>
+    <div class="on"><h2 style="font-size:26px">Schreib ein <span id="ch"></span></h2><p class="mut">Die blaue Linie ist die Schreiblinie. Bis zur unteren gestrichelten Linie gehen a, e und o, bis zur oberen die großen Buchstaben. Zwei bis drei Varianten pro Buchstabe reichen.</p></div>
+    <canvas id="pad" width="1200" height="720" aria-label="Schreibfeld"></canvas>
+    <div class="row"><button class="main" id="p-ok" style="width:auto">Speichern und weiter</button><button id="p-noch">Speichern, noch eine</button><button id="p-undo">Letzter Strich weg</button><button id="p-leer">Leeren</button></div>
+    <div class="on"><h2>Deine Varianten</h2><div class="vars" id="eigen"></div></div>
+    <div class="on"><h2>Aus dem Kit</h2><div class="vars" id="kit"></div></div>
+  </div>
+</section>
+</main>
+<script src="web.js"></script><script src="schrift.js"></script><script src="goodnotes.js"></script><script src="app.js"></script>
+</body></html>
